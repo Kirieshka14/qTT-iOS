@@ -43,6 +43,9 @@ static BOOL QTTGhostFlag(NSString *subKey) {
 %end
 
 // Keep recalled / deleted DM messages visible
+@interface AWEIMMessage : NSObject
+@end
+
 %hook AWEIMMessage
 
 - (BOOL)isRecalled {

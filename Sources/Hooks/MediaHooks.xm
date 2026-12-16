@@ -13,7 +13,7 @@
 - (AWEURLModel *)downloadURL;
 @end
 
-@interface AWEAwemeModel (QTTMedia)
+@interface AWEAwemeModel : NSObject
 - (BOOL)preventDownload;
 @end
 
