@@ -15,7 +15,7 @@ on:
 
 jobs:
   patch-ipa:
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
       - name: Checkout repository
@@ -27,9 +27,8 @@ jobs:
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
           mkdir -p "$HOME/theos/sdks"
-          curl -sL https://github.com/theos/sdks/archive/master.zip -o /tmp/sdks.zip
-          unzip -q /tmp/sdks.zip -d /tmp/sdks-extract
-          mv /tmp/sdks-extract/sdks-master/*.sdk "$HOME/theos/sdks/"
+          SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          ln -s "$SDK_PATH" "$HOME/theos/sdks/$(basename "$SDK_PATH")"
           git clone --depth=1 https://github.com/tyilo/insert_dylib.git /tmp/insert_dylib
           clang -O2 /tmp/insert_dylib/insert_dylib/main.c -o /usr/local/bin/insert_dylib
 
