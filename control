@@ -1,0 +1,9 @@
+Package: ru.kiripilot.qtt
+Name: qTT
+Version: 0.6.0
+Architecture: iphoneos-arm64
+Description: qTT 0.6.0 for iOS — 1-to-1 port of qTT TikTok mod (region spoof, no ads, watermark-free downloads, ghost mode, streaks, badges, custom SwiftUI settings & Teto mascots). Works jailed (sideloaded IPA) and jailbroken.
+Maintainer: Kirieshka14
+Author: Kirieshka14
+Section: Tweaks
+Depiction: https://github.com/Kirieshka14/qTT-iOS

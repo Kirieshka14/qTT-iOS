@@ -1,0 +1,7 @@
+{
+  "version": "0.6.0",
+  "title": "qTT iOS 0.6.0",
+  "notes": "qTT 0.6.0 для iOS: подмена региона, антиреклама, скачивание без водяных знаков, режим призрака, бейджи, маскоты Тето и фирменный экран настроек.",
+  "url": "https://github.com/Kirieshka14/qTT-iOS/releases/latest/download/qTT-iOS-0.6.0.ipa",
+  "dylib_url": "https://github.com/Kirieshka14/qTT-iOS/releases/latest/download/qTT-dylib-and-resources.zip"
+}

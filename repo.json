@@ -1,0 +1,27 @@
+{
+  "name": "qTT iOS Repository",
+  "identifier": "ru.kiripilot.qtt.repo",
+  "subtitle": "Официальный репозиторий qTT для AltStore / SideStore / ESign / Feather",
+  "sourceURL": "https://raw.githubusercontent.com/Kirieshka14/qTT-iOS/main/repo.json",
+  "website": "https://t.me/velarte1",
+  "tintColor": "#FC3E84",
+  "apps": [
+    {
+      "name": "qTT",
+      "bundleIdentifier": "com.zhiliaoapp.musically",
+      "developerName": "Kirieshka14",
+      "subtitle": "Модификация TikTok 1-в-1 с Android qTT",
+      "localizedDescription": "qTT 0.6.0 для iOS: подмена региона, антиреклама, скачивание без водяных знаков, режим призрака, бейджи, маскоты Тето и фирменный экран настроек.",
+      "tintColor": "#FC3E84",
+      "versions": [
+        {
+          "version": "0.6.0",
+          "date": "2026-12-16T18:17:05Z",
+          "localizedDescription": "qTT 0.6.0 для iOS: подмена региона, антиреклама, скачивание без водяных знаков, режим призрака, бейджи, маскоты Тето и фирменный экран настроек.",
+          "downloadURL": "https://github.com/Kirieshka14/qTT-iOS/releases/latest/download/qTT-iOS-0.6.0.ipa",
+          "minOSVersion": "16.0"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+name: Build qTT-iOS
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Theos & dependencies
+        run: |
+          brew install ldid dpkg xz
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          mkdir -p "$HOME/theos/sdks"
+          curl -sL https://github.com/theos/sdks/archive/master.zip -o /tmp/sdks.zip
+          unzip -q /tmp/sdks.zip -d /tmp/sdks-extract
+          mv /tmp/sdks-extract/sdks-master/*.sdk "$HOME/theos/sdks/"
+
+      - name: Stage qTTResources.bundle into layout
+        run: |
+          mkdir -p "layout/Library/Application Support/qTT"
+          cp -R Resources/qTTResources.bundle "layout/Library/Application Support/qTT/"
+
+      - name: Build rootless .deb & standalone qTT.dylib
+        run: |
+          make clean
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          mkdir -p dist
+          cp .theos/obj/qTT.dylib dist/qTT.dylib
+          cp packages/*.deb dist/
+          install_name_tool -id "@rpath/qTT.dylib" dist/qTT.dylib
+          ldid -S dist/qTT.dylib
+          cp -R Resources/qTTResources.bundle dist/
+          (cd dist && zip -rq qTT-dylib-and-resources.zip qTT.dylib qTTResources.bundle)
+
+      - name: Build rootful .deb
+        run: |
+          make clean
+          make package FINALPACKAGE=1
+          cp packages/*.deb dist/
+
+      - name: Verify dylib has zero CydiaSubstrate/ElleKit dependency
+        run: |
+          otool -L dist/qTT.dylib
+          if otool -L dist/qTT.dylib | grep -Ei "CydiaSubstrate|ElleKit|Substitute"; then
+            echo "ERROR: Unexpected substrate dependency found!"
+            exit 1
+          fi
+          echo "OK: qTT.dylib is 100% self-contained!"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: qTT-iOS-0.6.0
+          path: dist/

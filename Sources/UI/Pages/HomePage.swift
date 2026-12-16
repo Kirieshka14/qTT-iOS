@@ -1,0 +1,200 @@
+import SwiftUI
+
+enum QTTDestination: Hashable {
+    case region
+    case feed
+    case appearance
+    case profileLook
+    case fakeProfile
+    case hiddenElements
+    case style
+    case badges
+    case mascots
+    case streaks
+    case ghost
+    case recalled
+    case extra
+    case memory
+    case faq
+}
+
+struct QTTSettingsRootView: View {
+    @Environment(\.colorScheme) private var systemScheme
+    @ObservedObject private var store = QTTSettingsStore.shared
+    @State private var path: [QTTDestination] = []
+    @State private var updateMessage: String?
+    @State private var showUpdateAlert = false
+    let onClose: () -> Void
+
+    private var activeScheme: ColorScheme {
+        store.preferredColorScheme ?? systemScheme
+    }
+
+    var body: some View {
+        ZStack {
+            NavigationStack(path: $path) {
+                homeBody
+                    .navigationDestination(for: QTTDestination.self) { dest in
+                        switch dest {
+                        case .region: RegionPage()
+                        case .feed: FeedPage()
+                        case .appearance: AppearancePage(path: $path)
+                        case .profileLook: ProfileLookPage()
+                        case .fakeProfile: FakeProfilePage()
+                        case .hiddenElements: HiddenElementsPage()
+                        case .style: StylePage()
+                        case .badges: BadgesPage()
+                        case .mascots: MascotsPage()
+                        case .streaks: StreaksPage()
+                        case .ghost: GhostPage()
+                        case .recalled: RecalledPage()
+                        case .extra: ExtraPage(path: $path)
+                        case .memory: MemoryDiagPage()
+                        case .faq: FaqPage()
+                        }
+                    }
+            }
+            .tint(store.accentColor)
+            .preferredColorScheme(store.preferredColorScheme)
+
+            if QTTPrefs.shared().bool(forKey: "mascots_enabled", defaultValue: false) {
+                JumpingMascotOverlayView()
+            }
+        }
+        .alert("Обновление qTT", isPresented: $showUpdateAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(updateMessage ?? "")
+        }
+    }
+
+    private var homeBody: some View {
+        let country = QTTPrefs.shared().currentCountry()
+        let regionOn = QTTPrefs.shared().regionEnabled()
+
+        return ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                LavaHeaderView(
+                    onCheckUpdates: checkUpdates,
+                    onClose: onClose
+                )
+
+                VStack(spacing: 10) {
+                    Capsule()
+                        .fill(QTTTheme.dragPill(activeScheme))
+                        .frame(width: 44, height: 4)
+                        .padding(.top, 10)
+                        .padding(.bottom, 6)
+
+                    // 2x2 Quick Tiles (1-to-1 YouTSettingsHome.buildHomePage)
+                    HStack(spacing: 8) {
+                        QTTQuickTile(
+                            icon: "globe",
+                            title: "Регион",
+                            subtitle: regionOn ? "\(country.flag) \(country.iso.uppercased())" : "Выкл"
+                        ) { path.append(.region) }
+
+                        QTTQuickTile(
+                            icon: "play.circle.fill",
+                            title: "Лента"
+                        ) { path.append(.feed) }
+                    }
+
+                    HStack(spacing: 8) {
+                        QTTQuickTile(
+                            icon: "paintpalette.fill",
+                            title: "Внешний вид"
+                        ) { path.append(.appearance) }
+
+                        QTTQuickTile(
+                            icon: "flame.fill",
+                            title: "Автопродление"
+                        ) { path.append(.streaks) }
+                    }
+
+                    // Card 1: Ghost + Recalled
+                    QTTCleanCard {
+                        QTTNavRow(icon: "eye.slash.fill", title: "Режим призрака") {
+                            path.append(.ghost)
+                        }
+                        QTTNavRow(icon: "trash.slash.fill", title: "Удаленные сообщения") {
+                            path.append(.recalled)
+                        }
+                    }
+
+                    // Card 2: Extra
+                    QTTCleanCard {
+                        QTTNavRow(icon: "gearshape.fill", title: "Дополнительно") {
+                            path.append(.extra)
+                        }
+                    }
+
+                    // Section: Сообщество
+                    QTTSectionHeader(title: "Сообщество")
+                    QTTCleanCard {
+                        QTTNavRow(icon: "paperplane.fill", title: "Мы в Telegram") {
+                            if let url = URL(string: QTTTelegramURL) {
+                                UIApplication.shared.open(url)
+                            }
+                        }
+                        QTTNavRow(icon: "questionmark.circle.fill", title: "Частые вопросы") {
+                            path.append(.faq)
+                        }
+                    }
+
+                    // Section: Прочее
+                    QTTSectionHeader(title: "Прочее")
+                    QTTCleanCard {
+                        QTTToggleRow(
+                            icon: "arrow.down.circle.fill",
+                            title: "Автоматические обновления",
+                            isOn: store.boolBinding("auto_updates", default: true)
+                        )
+                        QTTToggleRow(
+                            icon: "chart.bar.fill",
+                            title: "Делиться анонимной статистикой",
+                            isOn: store.boolBinding("anon_stats", default: false)
+                        )
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.bottom, 44)
+                .background(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(QTTTheme.pageBackground(activeScheme))
+                )
+                .offset(y: -28)
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .background(QTTTheme.pageBackground(activeScheme).ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func checkUpdates() {
+        guard let url = URL(string: QTTUpdateURL) else { return }
+        URLSession.shared.dataTask(with: url) { data, _, err in
+            DispatchQueue.main.async {
+                if let err = err {
+                    updateMessage = "Не удалось проверить обновления: \(err.localizedDescription)"
+                    showUpdateAlert = true
+                    return
+                }
+                guard let data = data,
+                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let remote = json["version"] as? String else {
+                    updateMessage = "У вас установлена актуальная версия qTT v\(QTTVersionString)."
+                    showUpdateAlert = true
+                    return
+                }
+                if remote == QTTVersionString {
+                    updateMessage = "У вас установлена последняя версия qTT v\(QTTVersionString)."
+                } else {
+                    let notes = (json["notes"] as? String) ?? ""
+                    updateMessage = "Доступна версия qTT v\(remote).\n\(notes)\n\nОбновите через AltStore/SideStore/ESign или GitHub Releases."
+                }
+                showUpdateAlert = true
+            }
+        }.resume()
+    }
+}

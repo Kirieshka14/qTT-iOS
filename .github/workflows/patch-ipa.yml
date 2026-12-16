@@ -1,0 +1,57 @@
+name: Patch TikTok IPA with qTT
+
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: "Direct URL to a decrypted TikTok iOS .ipa"
+        required: true
+        type: string
+      app_name:
+        description: "Display name for patched app (optional)"
+        required: false
+        default: "qTT"
+        type: string
+
+jobs:
+  patch-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Theos, ldid, insert_dylib
+        run: |
+          brew install ldid dpkg xz
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          mkdir -p "$HOME/theos/sdks"
+          curl -sL https://github.com/theos/sdks/archive/master.zip -o /tmp/sdks.zip
+          unzip -q /tmp/sdks.zip -d /tmp/sdks-extract
+          mv /tmp/sdks-extract/sdks-master/*.sdk "$HOME/theos/sdks/"
+          git clone --depth=1 https://github.com/tyilo/insert_dylib.git /tmp/insert_dylib
+          clang -O2 /tmp/insert_dylib/insert_dylib/main.c -o /usr/local/bin/insert_dylib
+
+      - name: Build qTT.dylib
+        run: |
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          mkdir -p dist
+          cp .theos/obj/qTT.dylib dist/qTT.dylib
+          install_name_tool -id "@rpath/qTT.dylib" dist/qTT.dylib
+          ldid -S dist/qTT.dylib
+
+      - name: Download decrypted TikTok IPA
+        run: |
+          curl -fSL "${{ inputs.ipa_url }}" -o input.ipa
+
+      - name: Inject qTT.dylib and qTTResources.bundle
+        run: |
+          chmod +x Scripts/patch_ipa.sh
+          ./Scripts/patch_ipa.sh input.ipa dist/qTT.dylib Resources/qTTResources.bundle dist/qTT-iOS.ipa "${{ inputs.app_name }}"
+
+      - name: Upload patched IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: qTT-iOS-patched-IPA
+          path: dist/qTT-iOS.ipa
