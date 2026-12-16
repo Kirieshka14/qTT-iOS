@@ -22,7 +22,7 @@ if [ -z "$APP_DIR" ]; then
     exit 1
 fi
 
-EXEC_NAME="$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP_DIR/Info.plist")"
+EXEC_NAME="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleExecutable"])' "$APP_DIR/Info.plist")"
 EXEC_PATH="$APP_DIR/$EXEC_NAME"
 
 mkdir -p "$APP_DIR/Frameworks"
@@ -32,8 +32,15 @@ cp -R "$BUNDLE" "$APP_DIR/qTTResources.bundle"
 insert_dylib --strip-codesig --inplace "@executable_path/Frameworks/qTT.dylib" "$EXEC_PATH"
 
 if [ -n "$DISPLAY_NAME" ]; then
-    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $DISPLAY_NAME" "$APP_DIR/Info.plist" 2>/dev/null || \
-    /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $DISPLAY_NAME" "$APP_DIR/Info.plist"
+    python3 - "$APP_DIR/Info.plist" "$DISPLAY_NAME" <<'PY'
+import plistlib, sys
+path, name = sys.argv[1], sys.argv[2]
+with open(path, "rb") as f:
+    pl = plistlib.load(f)
+pl["CFBundleDisplayName"] = name
+with open(path, "wb") as f:
+    plistlib.dump(pl, f, fmt=plistlib.FMT_BINARY)
+PY
 fi
 
 # Strip Watch/Plugins that break free-account sideloading
