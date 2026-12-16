@@ -21,10 +21,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Theos Linux iOS Toolchain + iPhoneOS16.5 SDK + insert_dylib
+      - name: Install Theos Linux iOS Toolchain + iPhoneOS16.5 SDK + LIEF
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fakeroot dpkg xz-utils zip unzip curl git perl libtinfo5 libncurses5 libxml2-dev clang python3
+          sudo apt-get install -y -qq fakeroot dpkg xz-utils zip unzip curl git perl libtinfo5 libncurses5 libxml2-dev python3 python3-pip
+          pip3 install -q lief
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
 
@@ -35,10 +36,6 @@ jobs:
           mkdir -p "$HOME/theos/sdks"
           curl -fSL https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz -o /tmp/sdk.tar.xz
           tar -xf /tmp/sdk.tar.xz -C "$HOME/theos/sdks"
-
-          git clone --depth=1 https://github.com/tyilo/insert_dylib.git /tmp/insert_dylib
-          clang -O2 /tmp/insert_dylib/insert_dylib/main.c -o /tmp/insert_dylib_bin
-          sudo mv /tmp/insert_dylib_bin /usr/local/bin/insert_dylib
 
       - name: Build qTT.dylib
         run: |
@@ -58,10 +55,11 @@ jobs:
       - name: Inject qTT.dylib and qTTResources.bundle
         run: |
           chmod +x Scripts/patch_ipa.sh
-          ./Scripts/patch_ipa.sh input.ipa dist/qTT.dylib Resources/qTTResources.bundle dist/qTT-iOS.ipa "${{ inputs.app_name }}"
+          ./Scripts/patch_ipa.sh input.ipa dist/qTT.dylib Resources/qTTResources.bundle dist/qTT-iOS-0.6.0.ipa "${{ inputs.app_name }}"
+          ls -lh dist/qTT-iOS-0.6.0.ipa
 
       - name: Upload patched IPA
         uses: actions/upload-artifact@v4
         with:
           name: qTT-iOS-patched-IPA
-          path: dist/qTT-iOS.ipa
+          path: dist/qTT-iOS-0.6.0.ipa
