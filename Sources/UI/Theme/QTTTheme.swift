@@ -68,7 +68,7 @@ public final class QTTSettingsStore: ObservableObject {
 
     private init() {
         observer = NotificationCenter.default.addObserver(
-            forName: NSNotification.Name(QTTPrefsDidChangeNotification),
+            forName: QTTPrefsDidChangeNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
