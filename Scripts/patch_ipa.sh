@@ -52,8 +52,7 @@ if fat is None:
 foreign_names = ("DLTikTok", "BHTikTok", "TikTokLRD", "CydiaSubstrate", "libellekit", "Substitute")
 
 for bin_obj in fat:
-    if bin_obj.has_code_signature:
-        bin_obj.remove_signature()
+    # Keep LC_CODE_SIGNATURE intact so iOS signers (SideStore/AltStore/zsign) can re-sign in place
     for lib in list(bin_obj.libraries):
         if any(f in lib.name for f in foreign_names):
             print(f"Stripping foreign LC_LOAD_DYLIB: {lib.name}")
