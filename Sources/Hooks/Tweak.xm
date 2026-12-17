@@ -4,7 +4,6 @@
 #import "QTTBadges.h"
 #import "QTTDiagnostics.h"
 
-// Forward declaration of Swift @objc(QTTSettingsHost) class
 @interface QTTSettingsHost : NSObject
 + (void)presentSettingsFrom:(nullable UIViewController *)presenter;
 + (void)attachMascotOverlayIfNeededTo:(nullable UIWindow *)window;
@@ -40,56 +39,61 @@ static char kQTTGestureInstalledKey;
 
 - (void)makeKeyAndVisible {
     %orig;
-    if (!objc_getAssociatedObject(self, &kQTTGestureInstalledKey)) {
-        UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
-            initWithTarget:[QTTGestureHandler shared]
-            action:@selector(handleThreeFingerTap:)];
-        tap.numberOfTouchesRequired = 3;
-        tap.numberOfTapsRequired = 1;
-        tap.cancelsTouchesInView = NO;
-        [self addGestureRecognizer:tap];
-        objc_setAssociatedObject(self, &kQTTGestureInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    [QTTSettingsHost attachMascotOverlayIfNeededTo:self];
+    @try {
+        if (!objc_getAssociatedObject(self, &kQTTGestureInstalledKey)) {
+            UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
+                initWithTarget:[QTTGestureHandler shared]
+                action:@selector(handleThreeFingerTap:)];
+            tap.numberOfTouchesRequired = 3;
+            tap.numberOfTapsRequired = 1;
+            tap.cancelsTouchesInView = NO;
+            [self addGestureRecognizer:tap];
+            objc_setAssociatedObject(self, &kQTTGestureInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        [QTTSettingsHost attachMascotOverlayIfNeededTo:self];
+    } @catch (NSException *ignored) {}
 }
 
 %end
 
 static void QTTRegisterQuickAction(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        UIApplicationShortcutIcon *icon = [UIApplicationShortcutIcon iconWithSystemImageName:@"music.note"];
-        UIApplicationShortcutItem *item = [[UIApplicationShortcutItem alloc]
-            initWithType:kQTTShortcutType
-            localizedTitle:@"Настройки мода"
-            localizedSubtitle:@"qTT v0.6.0"
-            icon:icon
-            userInfo:nil];
-        NSMutableArray *existing = [([UIApplication sharedApplication].shortcutItems ?: @[]) mutableCopy];
-        BOOL found = NO;
-        for (UIApplicationShortcutItem *it in existing) {
-            if ([it.type isEqualToString:kQTTShortcutType]) {
-                found = YES;
-                break;
+        @try {
+            UIApplicationShortcutIcon *icon = [UIApplicationShortcutIcon iconWithSystemImageName:@"music.note"];
+            UIApplicationShortcutItem *item = [[UIApplicationShortcutItem alloc]
+                initWithType:kQTTShortcutType
+                localizedTitle:@"Настройки мода"
+                localizedSubtitle:@"qTT v0.6.0"
+                icon:icon
+                userInfo:nil];
+            NSMutableArray *existing = [([UIApplication sharedApplication].shortcutItems ?: @[]) mutableCopy];
+            BOOL found = NO;
+            for (UIApplicationShortcutItem *it in existing) {
+                if ([it.type isEqualToString:kQTTShortcutType]) {
+                    found = YES;
+                    break;
+                }
             }
-        }
-        if (!found) {
-            [existing insertObject:item atIndex:0];
-            [UIApplication sharedApplication].shortcutItems = existing;
-        }
+            if (!found) {
+                [existing insertObject:item atIndex:0];
+                [UIApplication sharedApplication].shortcutItems = existing;
+            }
+        } @catch (NSException *ignored) {}
     });
 }
 
 %ctor {
     @autoreleasepool {
-        [[QTTDiagnostics shared] log:@"qTT iOS v%@ initialized (self-contained internal Logos)", QTTVersionString];
-        [[QTTBadges shared] startPeriodicRefresh];
-
+        // Defer ALL networking / UI work until after UIApplicationDidFinishLaunchingNotification
+        // so we never crash dyld/libSystem early initialization!
         [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidFinishLaunchingNotification
                                                           object:nil
                                                            queue:[NSOperationQueue mainQueue]
                                                       usingBlock:^(NSNotification * _Nonnull note) {
+            [[QTTDiagnostics shared] log:@"qTT iOS v%@ launched safely", QTTVersionString];
             QTTRegisterQuickAction();
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [[QTTBadges shared] startPeriodicRefresh];
                 [QTTSettingsHost attachMascotOverlayIfNeededTo:nil];
             });
         }];

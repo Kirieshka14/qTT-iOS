@@ -7,37 +7,49 @@ static BOOL QTTGhostFlag(NSString *subKey) {
     return [p boolForKey:@"ghost" defaultValue:NO] && [p boolForKey:subKey defaultValue:YES];
 }
 
-// Intercept outgoing network requests for Ghost Mode (read receipts, typing, online, story/profile views)
-%hook NSURLSession
+// Safe Ghost Mode hooks on TikTok IM/Story/Profile managers (no NSURLSession class-cluster crashes!)
+%hook AWEIMConversation
 
-- (NSURLSessionDataTask *)dataTaskWithRequest:(NSURLRequest *)request completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))completionHandler {
-    NSString *url = request.URL.absoluteString.lowercaseString;
-    if (url.length > 0 && [[QTTPrefs shared] boolForKey:@"ghost" defaultValue:NO]) {
-        BOOL block = NO;
-        if (QTTGhostFlag(@"ghost_read") && ([url containsString:@"mark_read"] || [url containsString:@"read_receipt"] || [url containsString:@"im/read"])) {
-            block = YES;
-        } else if (QTTGhostFlag(@"ghost_typing") && ([url containsString:@"typing"] || [url containsString:@"input_status"])) {
-            block = YES;
-        } else if (QTTGhostFlag(@"ghost_online") && ([url containsString:@"online_status"] || [url containsString:@"presence/report"] || [url containsString:@"heartbeat/active"])) {
-            block = YES;
-        } else if (QTTGhostFlag(@"ghost_stories") && ([url containsString:@"story/view"] || [url containsString:@"story_viewer"])) {
-            block = YES;
-        } else if (QTTGhostFlag(@"ghost_profiles") && ([url containsString:@"profile/view"] || [url containsString:@"profile_viewer"])) {
-            block = YES;
-        }
-
-        if (block) {
-            [[QTTDiagnostics shared] log:@"GhostMode blocked: %@", request.URL.path];
-            if (completionHandler) {
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    completionHandler([NSData data], nil, nil);
-                });
-            }
-            NSURLRequest *noop = [NSURLRequest requestWithURL:[NSURL URLWithString:@"about:blank"]];
-            return %orig(noop, nil);
-        }
+- (void)markAllMessagesAsReadWithCompletion:(id)completion {
+    if (QTTGhostFlag(@"ghost_read")) {
+        [[QTTDiagnostics shared] log:@"GhostMode blocked markAllMessagesAsRead"];
+        return;
     }
-    return %orig;
+    %orig;
+}
+
+- (void)sendTypingStatus:(BOOL)typing {
+    if (QTTGhostFlag(@"ghost_typing")) {
+        return;
+    }
+    %orig;
+}
+
+%end
+
+%hook AWEIMActiveStatusManager
+
+- (void)reportActiveStatus {
+    if (QTTGhostFlag(@"ghost_online")) return;
+    %orig;
+}
+
+%end
+
+%hook AWEStoryViewReportManager
+
+- (void)reportStoryView:(id)story {
+    if (QTTGhostFlag(@"ghost_stories")) return;
+    %orig;
+}
+
+%end
+
+%hook AWEProfileViewHistoryManager
+
+- (void)reportProfileVisit:(id)user {
+    if (QTTGhostFlag(@"ghost_profiles")) return;
+    %orig;
 }
 
 %end
@@ -59,7 +71,6 @@ static BOOL QTTGhostFlag(NSString *subKey) {
     NSString *orig = %orig;
     if ([[QTTPrefs shared] boolForKey:@"recalled_enabled" defaultValue:YES] &&
         [[QTTPrefs shared] boolForKey:@"recalled_show_tag" defaultValue:YES]) {
-        // If message has been flagged as recalled in backing storage, annotate safely
         if ([self respondsToSelector:@selector(valueForKey:)]) {
             @try {
                 id recalledFlag = [self valueForKey:@"_recalled"];

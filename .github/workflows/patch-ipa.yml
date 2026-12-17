@@ -25,7 +25,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq fakeroot dpkg xz-utils zip unzip curl git perl libtinfo5 libncurses5 libxml2-dev python3 python3-pip
-          pip3 install -q lief
+          pip3 install -q lief pillow
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
 
@@ -52,10 +52,10 @@ jobs:
         run: |
           curl -fSL "${{ inputs.ipa_url }}" -o input.ipa
 
-      - name: Inject qTT.dylib and qTTResources.bundle
+      - name: Inject qTT.dylib, qTTResources.bundle, and qTT AppIcon
         run: |
           chmod +x Scripts/patch_ipa.sh
-          ./Scripts/patch_ipa.sh input.ipa dist/qTT.dylib Resources/qTTResources.bundle dist/qTT-iOS-0.6.0.ipa "${{ inputs.app_name }}"
+          ./Scripts/patch_ipa.sh input.ipa dist/qTT.dylib Resources/qTTResources.bundle dist/qTT-iOS-0.6.0.ipa "${{ inputs.app_name }}" Resources/AppIcon.png
           ls -lh dist/qTT-iOS-0.6.0.ipa
 
       - name: Upload patched IPA
