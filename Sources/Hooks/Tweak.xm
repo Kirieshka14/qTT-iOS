@@ -5,6 +5,7 @@
 #import "QTTDiagnostics.h"
 
 @interface QTTSettingsHost : NSObject
++ (void)showSplashIfNeededIn:(nullable UIWindow *)window;
 + (void)presentSettingsFrom:(nullable UIViewController *)presenter;
 + (void)attachMascotOverlayIfNeededTo:(nullable UIWindow *)window;
 + (void)showToast:(NSString *)message;
@@ -40,6 +41,7 @@ static char kQTTGestureInstalledKey;
 - (void)makeKeyAndVisible {
     %orig;
     @try {
+        [QTTSettingsHost showSplashIfNeededIn:self];
         if (!objc_getAssociatedObject(self, &kQTTGestureInstalledKey)) {
             UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
                 initWithTarget:[QTTGestureHandler shared]
