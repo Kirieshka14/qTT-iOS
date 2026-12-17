@@ -15,11 +15,6 @@
     return %orig;
 }
 
-- (NSInteger)status {
-    if ([[QTTPrefs shared] boolForKey:@"player_unlock_sound" defaultValue:YES]) return 1;
-    return %orig;
-}
-
 - (BOOL)isAudioURLWithCookie {
     if ([[QTTPrefs shared] boolForKey:@"player_unlock_sound" defaultValue:YES]) return NO;
     return %orig;

@@ -57,7 +57,7 @@ for bin_obj in fat:
     for lib in list(bin_obj.libraries):
         if any(f in lib.name for f in foreign_names):
             print(f"Stripping foreign LC_LOAD_DYLIB: {lib.name}")
-            bin_obj.remove_library(lib.name)
+            bin_obj.remove(lib)
     already = any(lib.name == dylib_path for lib in bin_obj.libraries)
     if not already:
         bin_obj.add_library(dylib_path)
