@@ -24,10 +24,16 @@ struct QTTSettingsRootView: View {
     @State private var path: [QTTDestination] = []
     @State private var updateMessage: String?
     @State private var showUpdateAlert = false
+    @State private var showOverflowMenu = false
+    @State private var showTermsAlert = false
     let onClose: () -> Void
 
     private var activeScheme: ColorScheme {
         store.preferredColorScheme ?? systemScheme
+    }
+
+    private var heroInk: Color {
+        activeScheme == .dark ? Color(qttHex: "#FFEDF4") : Color(qttHex: "#542238")
     }
 
     var body: some View {
@@ -66,108 +72,168 @@ struct QTTSettingsRootView: View {
         } message: {
             Text(updateMessage ?? "")
         }
+        .alert("Условия использования", isPresented: $showTermsAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("qTT — независимая модификация TikTok. Используйте мод на свой страх и риск. Официальный канал: t.me/velarte1")
+        }
     }
 
     private var homeBody: some View {
         let country = QTTPrefs.shared().currentCountry()
-        let regionOn = QTTPrefs.shared().regionEnabled()
 
-        return ScrollView(showsIndicators: false) {
-            VStack(spacing: 0) {
-                LavaHeaderView(
-                    onCheckUpdates: checkUpdates,
-                    onClose: onClose
-                )
+        return ZStack(alignment: .top) {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    LavaHeaderView(onCheckUpdates: checkUpdates)
 
-                VStack(spacing: 10) {
-                    Capsule()
-                        .fill(QTTTheme.dragPill(activeScheme))
-                        .frame(width: 44, height: 4)
-                        .padding(.top, 10)
-                        .padding(.bottom, 6)
+                    VStack(spacing: 10) {
+                        // Drag pill handle (44x4 exact)
+                        Capsule()
+                            .fill(QTTTheme.dragPill(activeScheme))
+                            .frame(width: 44, height: 4)
+                            .padding(.top, 10)
+                            .padding(.bottom, 4)
 
-                    // 2x2 Quick Tiles (1-to-1 YouTSettingsHome.buildHomePage)
-                    HStack(spacing: 8) {
-                        QTTQuickTile(
-                            icon: "globe",
-                            title: "Регион",
-                            subtitle: regionOn ? "\(country.flag) \(country.iso.uppercased())" : "Выкл"
-                        ) { path.append(.region) }
+                        // 2x2 Quick Tiles (exact 8dp gap, 24dp radius, icon top-left, title ONLY bottom-left!)
+                        VStack(spacing: 8) {
+                            HStack(spacing: 8) {
+                                QTTQuickTile(
+                                    icon: "globe",
+                                    title: "Регион",
+                                    flagEmoji: country.flag
+                                ) { path.append(.region) }
 
-                        QTTQuickTile(
-                            icon: "play.circle.fill",
-                            title: "Лента"
-                        ) { path.append(.feed) }
-                    }
+                                QTTQuickTile(
+                                    icon: "play.circle",
+                                    title: "Лента"
+                                ) { path.append(.feed) }
+                            }
 
-                    HStack(spacing: 8) {
-                        QTTQuickTile(
-                            icon: "paintpalette.fill",
-                            title: "Внешний вид"
-                        ) { path.append(.appearance) }
+                            HStack(spacing: 8) {
+                                QTTQuickTile(
+                                    icon: "paintpalette",
+                                    title: "Внешний вид"
+                                ) { path.append(.appearance) }
 
-                        QTTQuickTile(
-                            icon: "flame.fill",
-                            title: "Автопродление"
-                        ) { path.append(.streaks) }
-                    }
-
-                    // Card 1: Ghost + Recalled
-                    QTTCleanCard {
-                        QTTNavRow(icon: "eye.slash.fill", title: "Режим призрака") {
-                            path.append(.ghost)
-                        }
-                        QTTNavRow(icon: "trash.slash.fill", title: "Удаленные сообщения") {
-                            path.append(.recalled)
-                        }
-                    }
-
-                    // Card 2: Extra
-                    QTTCleanCard {
-                        QTTNavRow(icon: "gearshape.fill", title: "Дополнительно") {
-                            path.append(.extra)
-                        }
-                    }
-
-                    // Section: Сообщество
-                    QTTSectionHeader(title: "Сообщество")
-                    QTTCleanCard {
-                        QTTNavRow(icon: "paperplane.fill", title: "Мы в Telegram") {
-                            if let url = URL(string: QTTTelegramURL) {
-                                UIApplication.shared.open(url)
+                                QTTQuickTile(
+                                    icon: "forward.end",
+                                    title: "Автопродление"
+                                ) { path.append(.streaks) }
                             }
                         }
-                        QTTNavRow(icon: "questionmark.circle.fill", title: "Частые вопросы") {
-                            path.append(.faq)
-                        }
-                    }
 
-                    // Section: Прочее
-                    QTTSectionHeader(title: "Прочее")
-                    QTTCleanCard {
-                        QTTToggleRow(
-                            icon: "arrow.down.circle.fill",
-                            title: "Автоматические обновления",
-                            isOn: store.boolBinding("auto_updates", default: true)
-                        )
-                        QTTToggleRow(
-                            icon: "chart.bar.fill",
-                            title: "Делиться анонимной статистикой",
-                            isOn: store.boolBinding("anon_stats", default: false)
-                        )
+                        // Card 1: Режим призрака + Удаленные сообщения
+                        QTTCleanCard {
+                            QTTNavRow(icon: "eye.slash", title: "Режим призрака") {
+                                path.append(.ghost)
+                            }
+                            QTTNavRow(icon: "trash", title: "Удаленные сообщения") {
+                                path.append(.recalled)
+                            }
+                        }
+
+                        // Card 2: Дополнительно
+                        QTTCleanCard {
+                            QTTNavRow(icon: "gearshape", title: "Дополнительно") {
+                                path.append(.extra)
+                            }
+                        }
+
+                        // Section: Сообщество
+                        QTTSectionHeader(title: "Сообщество")
+                        QTTCleanCard {
+                            QTTNavRow(icon: "paperplane", title: "Мы в Telegram") {
+                                if let url = URL(string: QTTTelegramURL) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                            QTTNavRow(icon: "questionmark.circle", title: "Частые вопросы") {
+                                path.append(.faq)
+                            }
+                        }
+
+                        // Section: Прочее
+                        QTTSectionHeader(title: "Прочее")
+                        QTTCleanCard {
+                            QTTToggleRow(
+                                icon: "arrow.down.circle",
+                                title: "Автоматические обновления",
+                                isOn: store.boolBinding("auto_updates", default: true)
+                            )
+                            QTTToggleRow(
+                                icon: "chart.bar",
+                                title: "Делиться анонимной статистикой",
+                                isOn: store.boolBinding("anon_stats", default: false)
+                            )
+                        }
+
+                        // Footer (exact match to YouTSettingsHome.java:625-638)
+                        VStack(spacing: 2) {
+                            Text("Используя qTT, вы соглашаетесь с нашими")
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(QTTTheme.secondaryText(activeScheme))
+                            Button {
+                                showTermsAlert = true
+                            } label: {
+                                Text("Условиями использования")
+                                    .font(.system(size: 12.5, weight: .medium))
+                                    .foregroundStyle(QTTTheme.primaryText(activeScheme))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.top, 16)
+                        .padding(.bottom, 10)
                     }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 36)
+                    .background(
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .fill(QTTTheme.pageBackground(activeScheme))
+                    )
+                    .offset(y: -28)
                 }
-                .padding(.horizontal, 10)
-                .padding(.bottom, 44)
-                .background(
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(QTTTheme.pageBackground(activeScheme))
-                )
-                .offset(y: -28)
             }
+            .ignoresSafeArea(edges: .top)
+            .background(QTTTheme.pageBackground(activeScheme).ignoresSafeArea())
+
+            // Sticky Top Bar (exact 38x38 translucent circles: ← left, ⋮ right)
+            HStack {
+                Button(action: onClose) {
+                    Image(systemName: "arrow.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(heroInk)
+                        .frame(width: 38, height: 38)
+                        .background(Circle().fill(Color.white.opacity(0.20)))
+                }
+                .buttonStyle(.plain)
+
+                Spacer()
+
+                Menu {
+                    Button {
+                        path.append(.memory)
+                    } label: {
+                        Label("Диагностика (AWE Dump)", systemImage: "cpu")
+                    }
+                    Button(role: .destructive) {
+                        QTTPrefs.shared().resetAll()
+                        QTTSettingsHost.showToast("Настройки qTT сброшены")
+                    } label: {
+                        Label("Сбросить настройки", systemImage: "arrow.counterclockwise")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .rotationEffect(.degrees(90))
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(heroInk)
+                        .frame(width: 38, height: 38)
+                        .background(Circle().fill(Color.white.opacity(0.20)))
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
         }
-        .ignoresSafeArea(edges: .top)
-        .background(QTTTheme.pageBackground(activeScheme).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
     }
 

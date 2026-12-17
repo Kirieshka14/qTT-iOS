@@ -8,10 +8,11 @@ public struct QTTAccentOption: Identifiable {
     public var color: Color { Color(qttHex: hex) }
 }
 
+/// 1-to-1 pixel-accurate port of YouTTheme.java (Android qTT 0.6.0).
 public enum QTTTheme {
     public static let brandPinkHex = "#FC3E84"
     public static let brandPink = Color(qttHex: "#FC3E84")
-    public static let onPinkInk = Color(qttHex: "#161823") // 5.18:1 contrast per QTT-DESIGN.md
+    public static let onPinkInk = Color(qttHex: "#161823")
 
     public static let accentSwatches: [QTTAccentOption] = [
         QTTAccentOption(id: "qtt",    name: "qTT Pink",  hex: "#FC3E84"),
@@ -24,24 +25,35 @@ public enum QTTTheme {
         QTTAccentOption(id: "gray",   name: "Графит",    hex: "#8E8E93")
     ]
 
+    // Exact hex values from YouTTheme.Palette:
+    // Light page: #F3F3F5, card: #FFFFFF, iconMuted: #A7A7A7, text: #161823, dragPill: #D5D5DA
+    // Dark  page: #000000, card: #161618, iconMuted: #8E8E93, text: #F5F5F7, dragPill: #3A3A3E
     public static func pageBackground(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(qttHex: "#0E0F14") : Color(qttHex: "#F5F5F8")
+        scheme == .dark ? Color(qttHex: "#000000") : Color(qttHex: "#F3F3F5")
     }
 
     public static func cardBackground(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(qttHex: "#191B24") : Color.white
+        scheme == .dark ? Color(qttHex: "#161618") : Color(qttHex: "#FFFFFF")
     }
 
     public static func primaryText(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(qttHex: "#F6F7FB") : Color(qttHex: "#161823")
+        scheme == .dark ? Color(qttHex: "#F5F5F7") : Color(qttHex: "#161823")
     }
 
     public static func secondaryText(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(qttHex: "#9A9EB0") : Color(qttHex: "#6B7080")
+        scheme == .dark ? Color(qttHex: "#8E8E93") : Color(qttHex: "#86878B")
+    }
+
+    public static func iconMuted(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(qttHex: "#8E8E93") : Color(qttHex: "#A7A7A7")
+    }
+
+    public static func switchOff(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(qttHex: "#34343A") : Color(qttHex: "#DCDEE3")
     }
 
     public static func dragPill(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.24) : Color.black.opacity(0.16)
+        scheme == .dark ? Color(qttHex: "#3A3A3E") : Color(qttHex: "#D5D5DA")
     }
 }
 
